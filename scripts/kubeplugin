@@ -1,17 +1,38 @@
 #!/bin/bash
 
-# Define command-line arguments
-NAMESPACE=$1
-RESOURCE_TYPE=$2
+# Перевіряємо, що користувач передав рівно 2 аргументи
+# 1 — тип ресурсу (pods або nodes)
+# 2 — namespace (наприклад kube-system)
+if [ "$#" -ne 2 ]; then
+    echo "Usage: $0 <pods|nodes> <namespace>"
+    exit 1
+fi
 
-# Retrieve resource usage statistics from Kubernetes
-kubectl top $RESOURCE_TYPE -n $NAMESPACE | tail -n +2 | while read line
+# Перший аргумент — тип ресурсу для kubectl top (pods або nodes)
+RESOURCE_TYPE=$1
+
+# Другий аргумент — Kubernetes namespace
+NAMESPACE=$2
+
+# Виконуємо команду "kubectl top"
+# Формат:
+#   kubectl top pods -n kube-system
+# Або:
+#   kubectl top nodes -n default
+#
+# tail -n +2 — пропускає перший рядок (заголовки)
+kubectl top ${RESOURCE_TYPE} -n ${NAMESPACE} | tail -n +2 | while read line
 do
-  # Extract CPU and memory usage from the output
+  # Ім'я ресурсу (pod або node)
   NAME=$(echo $line | awk '{print $1}')
+
+  # Поточне використання CPU
   CPU=$(echo $line | awk '{print $2}')
+
+  # Поточне використання памʼяті
   MEMORY=$(echo $line | awk '{print $3}')
 
-  # Output the statistics to the console
+  # Виводимо у простому CSV-подібному форматі:
+  # ResourceType, Namespace, Name, CPU, Memory
   echo "$RESOURCE_TYPE, $NAMESPACE, $NAME, $CPU, $MEMORY"
 done
